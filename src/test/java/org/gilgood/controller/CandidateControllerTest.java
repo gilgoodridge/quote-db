@@ -297,6 +297,40 @@ class CandidateControllerTest {
     }
 
     @Test
+    void searchesCandidateAuthorNamesWithLiteralWildcardsStatusAndPagination() throws Exception {
+        var firstRequest = author("enwikiquote:search-one");
+        firstRequest.put("fullName", "Jane 100%_\\ Writer");
+        long first = postJson("/api/candidate-authors", firstRequest).path("id").asLong();
+        var secondRequest = author("enwikiquote:search-two");
+        secondRequest.put("fullName", "JANE Other");
+        long second = postJson("/api/candidate-authors", secondRequest).path("id").asLong();
+        var thirdRequest = author("enwikiquote:search-three");
+        thirdRequest.put("fullName", "Another Person");
+        postJson("/api/candidate-authors", thirdRequest);
+        mvc.perform(put("/api/candidate-authors/{id}", second).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"fullName\":\"JANE Other\",\"status\":\"APPROVED\"}"))
+                .andExpect(status().isOk());
+
+        mvc.perform(get("/api/candidate-authors").param("query", "  jAnE  ").param("size", "1").param("page", "1"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content[0].id").value(second))
+                .andExpect(jsonPath("$.page.totalElements").value(2))
+                .andExpect(jsonPath("$.page.totalPages").value(2));
+        mvc.perform(get("/api/candidate-authors").param("query", "jane").param("status", "PENDING"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content[0].id").value(first))
+                .andExpect(jsonPath("$.page.totalElements").value(1));
+        for (String literal : List.of("%", "_", "\\")) {
+            mvc.perform(get("/api/candidate-authors").param("query", literal))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.content[0].id").value(first))
+                    .andExpect(jsonPath("$.page.totalElements").value(1));
+        }
+        mvc.perform(get("/api/candidate-authors").param("query", "   "))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.page.totalElements").value(3));
+        mvc.perform(get("/api/candidate-authors").param("query", "missing"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.page.totalElements").value(0));
+    }
+
+    @Test
     void snoozesEveryQuoteForAnAuthorWithoutChangingTheAuthorOrOtherQuotes() throws Exception {
         long authorId = postJson("/api/candidate-authors", author("enwikiquote:snooze-author"))
                 .path("id").asLong();

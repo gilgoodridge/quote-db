@@ -27,10 +27,13 @@ public class CandidateService {
     private final QuoteMapper quoteMapper;
 
     @Transactional(readOnly = true)
-    public PagedModel<CandidateAuthorResponse> listAuthors(CandidateStatus status, Pageable pageable) {
+    public PagedModel<CandidateAuthorResponse> listAuthors(CandidateStatus status, String query, Pageable pageable) {
         requireAuthorStatus(status);
-        var page = status == null ? candidateAuthors.findAll(pageable)
-                : candidateAuthors.findByStatus(status, pageable);
+        var name = query == null ? "" : query.trim();
+        var page = name.isBlank()
+                ? (status == null ? candidateAuthors.findAll(pageable) : candidateAuthors.findByStatus(status, pageable))
+                : (status == null ? candidateAuthors.findByFullNameContainingIgnoreCase(name, pageable)
+                : candidateAuthors.findByFullNameContainingIgnoreCaseAndStatus(name, status, pageable));
         return new PagedModel<>(page.map(mapper::toResponse));
     }
 

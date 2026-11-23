@@ -57,6 +57,14 @@ oldest snoozed quote with `status=SNOOZED&page=0&size=1`. Approval or rejection
 continues within the queue currently being reviewed; closing a snoozed review
 leaves the quote snoozed.
 
+Search **Candidate authors** by full name to select an author from all statuses;
+the search uses case-insensitive literal substring matching, submits with Enter
+or the search button or after a 500 ms pause, and loads results ten at a time.
+Results include status and ID to distinguish duplicate names. Selection scopes
+both review buttons and automatic advancement to that author; **Clear author**
+returns to the global queues. The displayed counts remain global. Search errors
+are retryable, and clearing the search does not clear the selection.
+
 An APPROVED candidate author with a `publishedAuthorId` is preselected. Otherwise,
 the candidate name is searched before **Review author** opens. An exact,
 case-insensitive match on full name or known-as name prompts the reviewer to

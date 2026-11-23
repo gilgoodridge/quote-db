@@ -4,6 +4,7 @@ import AddAuthorDialog from './AddAuthorDialog'
 import AddQuoteDialog from './AddQuoteDialog'
 import AboutAuthorDialog from './AboutAuthorDialog'
 import DialogHeader from './DialogHeader'
+import NameFilter from './NameFilter'
 import '../styles/CandidateReview.css'
 
 function normalizeName(name) {
@@ -277,6 +278,7 @@ export default function CandidateReview({onAuthorCreated, onQuoteCreated, onChar
   const [countsLoading, setCountsLoading] = useState(true)
   const [countsError, setCountsError] = useState('')
   const [queueStatus, setQueueStatus] = useState('PENDING')
+  const [selectedAuthor, setSelectedAuthor] = useState(null)
   const pendingButtonRef = useRef(null)
   const snoozedButtonRef = useRef(null)
   const loadingRef = useRef(false)
@@ -345,14 +347,17 @@ export default function CandidateReview({onAuthorCreated, onQuoteCreated, onChar
       loadCounts()
     }
     try {
-      const result = await api.candidateQuotes.listPage({status, page: 0, size: 1})
+      const result = await api.candidateQuotes.listPage({
+        status, page: 0, size: 1, ...(selectedAuthor ? {candidateAuthorId: selectedAuthor.id} : {}),
+      })
       if (version !== requestVersion.current) return
       if (result.page.number !== 0 || result.page.size !== 1 || result.content.length > 1) {
         throw new Error('The candidates endpoint returned an unexpected page')
       }
       const candidate = result.content[0]
       if (!candidate) {
-        setMessage([completedMessage, status === 'SNOOZED' ? 'No snoozed candidates.' : 'No pending candidates.'].filter(Boolean).join(' '))
+        const empty = status === 'SNOOZED' ? 'No snoozed candidates' : 'No pending candidates'
+        setMessage([completedMessage, `${empty}${selectedAuthor ? ' for the selected author' : ''}.`].filter(Boolean).join(' '))
         return
       }
       const candidateAuthor = await api.candidateAuthors.get(candidate.candidateAuthorId)
@@ -398,6 +403,24 @@ export default function CandidateReview({onAuthorCreated, onQuoteCreated, onChar
       {loading && <p role="status">Loading next candidate...</p>}
       {error && <p role="alert">{error} Try again with {queueStatus === 'SNOOZED' ? 'Review snoozed' : 'Review next candidate'}.</p>}
       {message && <p role="status">{message}</p>}
+      <NameFilter resource="candidateAuthors" resourceLabel="candidate authors" label="Candidate author"
+        selectedId={selectedAuthor?.id} searchOnly disabled={loading}
+        displayName={(item) => `${item.fullName} (${item.status}, #${item.id})`}
+        onSelect={(id, item) => {
+          setSelectedAuthor(id == null ? null : item)
+          setError('')
+          setMessage('')
+        }}
+      />
+      {selectedAuthor && (
+        <p>Reviewing: {selectedAuthor.fullName} (#{selectedAuthor.id}){' '}
+          <button type="button" disabled={loading} onClick={() => {
+            setSelectedAuthor(null)
+            setError('')
+            setMessage('')
+          }}>Clear author</button>
+        </p>
+      )}
       {review && (
         <ReviewDialog key={review.candidate.id} {...review} onClose={close}
           onCompleted={next}

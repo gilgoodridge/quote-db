@@ -31,6 +31,7 @@ beforeEach(() => {
   vi.spyOn(api.candidateQuotes, 'pendingCount').mockResolvedValue(0)
   vi.spyOn(api.candidateQuotes, 'snoozedCount').mockResolvedValue(0)
   vi.spyOn(api.candidateAuthors, 'pendingCount').mockResolvedValue(0)
+  vi.spyOn(api.candidateAuthors, 'listPage').mockResolvedValue(page([], 10))
   vi.spyOn(api.candidateQuotes, 'listPage').mockResolvedValue(page([])).mockResolvedValueOnce(page([candidate]))
   vi.spyOn(api.candidateAuthors, 'get').mockResolvedValue(candidateAuthor)
   vi.spyOn(api.candidateAuthors, 'update').mockResolvedValue({...candidateAuthor, status: 'APPROVED'})
@@ -86,6 +87,86 @@ function saveAuthor() {
 }
 
 describe('candidate review', () => {
+  it('searches all candidate author statuses and keeps the selected author for consecutive queue items', async () => {
+    const second = {...candidate, id: 13, text: 'Next quote'}
+    api.candidateAuthors.listPage.mockResolvedValue(page([candidateAuthor], 10))
+    api.candidateQuotes.listPage.mockReset()
+      .mockResolvedValueOnce(page([candidate]))
+      .mockResolvedValueOnce(page([second]))
+      .mockResolvedValue(page([]))
+    render(<CandidateReview />)
+    expect(api.candidateAuthors.listPage).not.toHaveBeenCalled()
+    fireEvent.change(screen.getByLabelText('Search candidate authors by full name'), {target: {value: ' Candidate '}})
+    fireEvent.submit(screen.getByRole('search', {name: 'Candidate author search'}))
+    fireEvent.click(await screen.findByRole('button', {name: 'Candidate Author (APPROVED, #3)'}))
+    expect(api.candidateAuthors.listPage).toHaveBeenCalledWith({status: null, query: 'Candidate', page: 0, size: 10})
+    expect(screen.getByText(/Reviewing: Candidate Author/)).toBeTruthy()
+    await openNext()
+    await ready()
+    expect(api.candidateQuotes.listPage).toHaveBeenLastCalledWith({
+      status: 'PENDING', candidateAuthorId: 3, page: 0, size: 1,
+    })
+    fireEvent.click(screen.getByRole('button', {name: 'Reject'}))
+    await waitFor(() => expect(screen.getByLabelText('Quote text *').value).toBe('Next quote'))
+    expect(api.candidateQuotes.listPage).toHaveBeenLastCalledWith({
+      status: 'PENDING', candidateAuthorId: 3, page: 0, size: 1,
+    })
+    fireEvent.click(screen.getByRole('button', {name: 'Close quote form'}))
+    fireEvent.click(screen.getByRole('button', {name: 'Review snoozed'}))
+    expect(await screen.findByText('No snoozed candidates for the selected author.')).toBeTruthy()
+    expect(api.candidateQuotes.listPage).toHaveBeenLastCalledWith({
+      status: 'SNOOZED', candidateAuthorId: 3, page: 0, size: 1,
+    })
+    fireEvent.click(screen.getByRole('button', {name: 'Clear author'}))
+    fireEvent.click(screen.getByRole('button', {name: 'Review next candidate'}))
+    await screen.findByText('No pending candidates.')
+    expect(api.candidateQuotes.listPage).toHaveBeenLastCalledWith({status: 'PENDING', page: 0, size: 1})
+  })
+
+  it('retries paginated candidate author searches and ignores stale responses', async () => {
+    const old = deferred()
+    api.candidateAuthors.listPage.mockReturnValueOnce(old.promise)
+      .mockResolvedValueOnce({content: [candidateAuthor], page: {number: 0, size: 10, totalElements: 11, totalPages: 2}})
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({content: [{...candidateAuthor, id: 4}], page: {number: 1, size: 10, totalElements: 11, totalPages: 2}})
+    render(<CandidateReview />)
+    const input = screen.getByLabelText('Search candidate authors by full name')
+    const form = screen.getByRole('search', {name: 'Candidate author search'})
+    fireEvent.change(input, {target: {value: 'old'}})
+    fireEvent.submit(form)
+    fireEvent.change(input, {target: {value: 'new'}})
+    fireEvent.submit(form)
+    await screen.findByRole('button', {name: 'Candidate Author (APPROVED, #3)'})
+    await act(async () => old.resolve(page([{...candidateAuthor, fullName: 'Stale'}], 10)))
+    expect(screen.queryByRole('button', {name: /Stale/})).toBeNull()
+    fireEvent.click(screen.getByRole('button', {name: 'More candidate authors'}))
+    await screen.findByRole('alert')
+    expect(screen.getByRole('button', {name: 'Candidate Author (APPROVED, #3)'})).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', {name: 'Retry loading candidate authors'}))
+    await screen.findByRole('button', {name: 'Candidate Author (APPROVED, #4)'})
+    expect(api.candidateAuthors.listPage).toHaveBeenLastCalledWith({status: null, query: 'new', page: 1, size: 10})
+  })
+
+  it('debounces author search, retries first-page failures and preserves selection when cleared', async () => {
+    api.candidateAuthors.listPage.mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue(page([candidateAuthor], 10))
+    render(<CandidateReview />)
+    const input = screen.getByLabelText('Search candidate authors by full name')
+    fireEvent.change(input, {target: {value: 'Cand'}})
+    expect(api.candidateAuthors.listPage).not.toHaveBeenCalled()
+    await screen.findByRole('alert')
+    expect(api.candidateAuthors.listPage).toHaveBeenCalledWith({status: null, query: 'Cand', page: 0, size: 10})
+    fireEvent.click(screen.getByRole('button', {name: 'Retry loading candidate authors'}))
+    fireEvent.click(await screen.findByRole('button', {name: 'Candidate Author (APPROVED, #3)'}))
+    fireEvent.change(input, {target: {value: ''}})
+    await waitFor(() => expect(screen.queryByRole('button', {name: 'Candidate Author (APPROVED, #3)'})).toBeNull())
+    expect(screen.getByText(/Reviewing: Candidate Author/)).toBeTruthy()
+    await openNext()
+    expect(api.candidateQuotes.listPage).toHaveBeenLastCalledWith({
+      status: 'PENDING', candidateAuthorId: 3, page: 0, size: 1,
+    })
+  })
+
   it.each([
     ['Reject candidate', 'REJECTED'],
     ['Snooze candidate', 'SNOOZED'],

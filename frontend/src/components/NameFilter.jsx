@@ -1,7 +1,9 @@
 import {useEffect, useRef, useState} from 'react'
 import {api} from '../api'
+import '../styles/Sidebar.css'
 
-export default function NameFilter({resource, label, selectedId, onSelect, refreshKey = 0, displayName, onDetails}) {
+export default function NameFilter({resource, label, selectedId, onSelect, refreshKey = 0, displayName, onDetails,
+  searchOnly = false, resourceLabel = resource, disabled = false}) {
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -31,19 +33,22 @@ export default function NameFilter({resource, label, selectedId, onSelect, refre
         setItems([])
         setLoading(true)
         setError(null)
-        const data = await api[resource].listPage({query, page: 0, size: 10})
+        if (searchOnly && !query) return
+        const data = await api[resource].listPage({
+          query, page: 0, size: 10, ...(searchOnly ? {status: null} : {}),
+        })
         if (!active) return
         setItems(data.content)
         setNextPage(data.page.totalPages > 1 ? 1 : null)
       } catch (err) {
-        if (active) setError(`Failed to load ${resource}: ${err.message}`)
+        if (active) setError(`Failed to load ${resourceLabel}: ${err.message}`)
       } finally {
         if (active) setLoading(false)
       }
     }
     load()
     return () => { active = false; requestId.current += 1 }
-  }, [resource, refreshKey, query, attempt])
+  }, [resource, resourceLabel, refreshKey, query, attempt, searchOnly])
 
   async function loadMore() {
     if (nextPage == null || morePending.current || loading) return
@@ -52,12 +57,14 @@ export default function NameFilter({resource, label, selectedId, onSelect, refre
     setLoadingMore(true)
     setError(null)
     try {
-      const data = await api[resource].listPage({query, page: nextPage, size: 10})
+      const data = await api[resource].listPage({
+        query, page: nextPage, size: 10, ...(searchOnly ? {status: null} : {}),
+      })
       if (request !== requestId.current) return
       setItems((current) => [...current, ...data.content.filter((item) => !current.some((existing) => existing.id === item.id))])
       setNextPage(nextPage + 1 < data.page.totalPages ? nextPage + 1 : null)
     } catch (err) {
-      if (request === requestId.current) setError(`Failed to load more ${resource}: ${err.message}`)
+      if (request === requestId.current) setError(`Failed to load more ${resourceLabel}: ${err.message}`)
     } finally {
       if (request === requestId.current) {
         morePending.current = false
@@ -74,33 +81,33 @@ export default function NameFilter({resource, label, selectedId, onSelect, refre
         setQuery(searchText.trim())
         setAttempt((value) => value + 1)
       }}>
-        <input type="search" aria-label={`Search ${resource} by full name`} placeholder={`Search ${resource}...`}
+        <input type="search" aria-label={`Search ${resourceLabel} by full name`} placeholder={`Search ${resourceLabel}...`} disabled={disabled}
           value={searchText} onChange={(event) => {
             setSearchText(event.target.value)
             if (!event.target.value.trim()) setQuery('')
           }} />
-        <button type="submit" aria-label={`Search ${resource}`}>
+        <button type="submit" aria-label={`Search ${resourceLabel}`} disabled={disabled}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
             <circle cx="10" cy="10" r="6" /><path d="m15 15 6 6" />
           </svg>
         </button>
       </form>
-      {loading && <p className="sidebar-message">Loading {resource}...</p>}
+      {loading && <p className="sidebar-message">Loading {resourceLabel}...</p>}
       {error && (
         <div className="sidebar-error" role="alert">
           <p>{error}</p>
           <button className="sidebar-retry" onClick={() => {
             if (nextPage != null) loadMore()
             else setAttempt((value) => value + 1)
-          }}>Retry loading {resource}</button>
+          }} disabled={disabled}>Retry loading {resourceLabel}</button>
         </div>
       )}
-      {!loading && !error && items.length === 0 && <p className="sidebar-message">No {resource} found</p>}
+      {!loading && !error && items.length === 0 && (!searchOnly || query) && <p className="sidebar-message">No {resourceLabel} found</p>}
       <ul className={`authors-list${resource === 'characters' ? ' characters-list' : ''}`}>
         {!loading && items.map((item) => (
           <li key={item.id} className={onDetails ? 'name-filter-row' : undefined}>
             <button className={`author-btn ${selectedId === item.id ? 'active' : ''}`}
-              onClick={() => onSelect(selectedId === item.id ? null : item.id)} aria-pressed={selectedId === item.id}>
+              onClick={() => onSelect(selectedId === item.id ? null : item.id, item)} aria-pressed={selectedId === item.id} disabled={disabled}>
               <span className="author-name">{displayName ? displayName(item) : item.knownAs || item.fullName}</span>
             </button>
             {onDetails && <button type="button" className="sidebar-retry" aria-haspopup="dialog"
@@ -108,8 +115,8 @@ export default function NameFilter({resource, label, selectedId, onSelect, refre
               onClick={(event) => onDetails(item.id, event)}>Info</button>}
           </li>
         ))}
-        {nextPage != null && <li><button type="button" className="sidebar-retry" onClick={loadMore} disabled={loadingMore}>
-          {loadingMore ? `Loading more ${resource}...` : `More ${resource}`}
+        {nextPage != null && <li><button type="button" className="sidebar-retry" onClick={loadMore} disabled={loadingMore || disabled}>
+          {loadingMore ? `Loading more ${resourceLabel}...` : `More ${resourceLabel}`}
         </button></li>}
       </ul>
     </section>

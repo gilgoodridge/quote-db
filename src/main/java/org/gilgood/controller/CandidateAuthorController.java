@@ -18,12 +18,14 @@ public class CandidateAuthorController {
 
     @GetMapping
     @Operation(summary = "List candidate authors", description =
-            "Optional PENDING/APPROVED/REJECTED status. ID ascending; zero-based page, size 1-100.")
+            "Optional status and case-insensitive fullName substring query, combined with AND. " +
+                    "ID ascending; zero-based page, size 1-100.")
     public PagedModel<CandidateAuthorResponse> list(
             @RequestParam(required = false) CandidateStatus status,
+            @RequestParam(required = false) String query,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return candidates.listAuthors(status, Pagination.request(page, size).withSort(Sort.by("id")));
+        return candidates.listAuthors(status, query, Pagination.request(page, size).withSort(Sort.by("id")));
     }
 
     @GetMapping("/{id}")

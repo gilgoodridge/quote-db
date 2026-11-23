@@ -94,6 +94,8 @@
   linked quote; later imports for rejected authors conflict.
 - GET/HEAD lists use existing Pagination/PagedModel, ID ascending and optional
   status; quotes additionally filter candidateAuthorId with AND in the database.
+  Candidate author `query` is a trimmed, case-insensitive literal fullName
+  substring combined with status; blank queries leave the list unfiltered.
 - PUT fully replaces review name/text, required PENDING/APPROVED/REJECTED status
   for authors and PENDING/APPROVED/REJECTED/SNOOZED status for quotes
   and optional publication link. Null/omitted links clear. Validate referenced IDs
@@ -115,6 +117,11 @@
   reserve the item. SNOOZED applies only to candidate quotes and is excluded
   from pending review and pending counts; show pending, snoozed and author counts
   in the review panel.
+  Candidate author search uses NameFilter with search required, all author
+  statuses, ten-item pages and the standard debounce/retry/stale-response rules.
+  An explicit author selection scopes both queues and automatic advancement via
+  candidateAuthorId until cleared; counts stay global. Include status and ID in
+  results to distinguish same-named candidates.
   Reuse AddAuthorDialog/AddQuoteDialog for review, preserving normal creation/editing.
   Duplicate quote review actions in the fixed dialog header, sharing handlers,
   validation and disabled/retry state with the footer; header approval submits

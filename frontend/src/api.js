@@ -124,8 +124,12 @@ export const api = {
   },
   candidateAuthors: {
     pendingCount: async () => (await api.candidateAuthors.listPage({status: 'PENDING', page: 0, size: 1})).page.totalElements,
-    listPage: async ({status = 'PENDING', page = 0, size = 1} = {}) => {
-      const params = new URLSearchParams({status, page, size})
+    listPage: async ({status = 'PENDING', query = '', page = 0, size = 1} = {}) => {
+      const params = new URLSearchParams()
+      if (status) params.set('status', status)
+      if (query.trim()) params.set('query', query.trim())
+      params.set('page', page)
+      params.set('size', size)
       return validatePage(await requestJson(`/candidate-authors?${params}`))
     },
     get: (id) => requestJson(`/candidate-authors/${id}`),
@@ -150,8 +154,9 @@ export const api = {
   candidateQuotes: {
     pendingCount: async () => (await api.candidateQuotes.listPage({status: 'PENDING', page: 0, size: 1})).page.totalElements,
     snoozedCount: async () => (await api.candidateQuotes.listPage({status: 'SNOOZED', page: 0, size: 1})).page.totalElements,
-    listPage: async ({status = 'PENDING', page = 0, size = 1} = {}) => {
+    listPage: async ({status = 'PENDING', candidateAuthorId, page = 0, size = 1} = {}) => {
       const params = new URLSearchParams({status, page, size})
+      if (candidateAuthorId != null) params.set('candidateAuthorId', candidateAuthorId)
       return validatePage(await requestJson(`/candidate-quotes?${params}`))
     },
     update: (id, data) => requestJson(`/candidate-quotes/${id}`, {

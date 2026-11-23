@@ -64,6 +64,11 @@ edits or publishing it; it is excluded from the pending queue. **Review snoozed*
 requests `GET /api/candidate-quotes?status=SNOOZED&page=0&size=1` (oldest ID
 first). Approval or rejection advances to the next item in the queue being
 reviewed; snoozed candidates remain snoozed if the reviewer closes the form.
+Editors can search candidate authors by name and select one to restrict both
+queues to that author's quotes. Search includes all author statuses, supports
+case-insensitive literal substrings, and returns paginated results; IDs and
+statuses distinguish same-named candidates. Selection persists as review advances
+and can be cleared to return to the global queues. Counts remain global.
 An approved candidate author with a publication link is selected automatically.
 Otherwise, the candidate name is searched before Review author opens. An exact,
 case-insensitive full-name or known-as match prompts the reviewer to view the
@@ -116,7 +121,7 @@ and CSRF.
 
 | Method | Endpoint | Behavior |
 |--------|----------|----------|
-| GET/HEAD | `/api/candidate-authors` | List; optional `status` |
+| GET/HEAD | `/api/candidate-authors` | List; optional `status` and `query`, combined with AND |
 | GET/HEAD | `/api/candidate-quotes` | List; optional `status` and `candidateAuthorId`, combined with AND |
 | GET/HEAD | `/api/candidate-authors/{id}`, `/api/candidate-quotes/{id}` | Read one candidate; missing ID returns 404 |
 | POST | `/api/candidate-authors` | Import one author candidate |
@@ -134,6 +139,9 @@ Lists use ID ascending, zero-based `page` (default 0) and `size` (default 20,
 1-100), returning `content` and `page` metadata. Invalid filters/pagination
 return 400. Candidate authors support `PENDING`, `APPROVED`, and `REJECTED`;
 candidate quotes additionally support `SNOOZED`.
+Candidate author `query` trims whitespace and matches a case-insensitive
+substring of `fullName`, treating `%`, `_`, and `\` literally; blank queries
+do not filter. Candidate authors do not have a known-as field.
 There are no candidate DELETE endpoints: reject unwanted candidates so import
 retries do not bring them back.
 New quotes cannot be imported for a rejected candidate author.

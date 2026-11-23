@@ -1,4 +1,5 @@
 .candidate-review {
+  --author-list-height: min(25vh, 233px);
   width: 100%;
   color: var(--text);
   overflow-wrap: anywhere;

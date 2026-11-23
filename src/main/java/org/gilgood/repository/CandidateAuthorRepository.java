@@ -15,6 +15,9 @@ import java.util.Optional;
 public interface CandidateAuthorRepository extends JpaRepository<CandidateAuthor, Long> {
     Optional<CandidateAuthor> findByImportKey(String importKey);
     Page<CandidateAuthor> findByStatus(CandidateStatus status, Pageable pageable);
+    Page<CandidateAuthor> findByFullNameContainingIgnoreCase(String fullName, Pageable pageable);
+    Page<CandidateAuthor> findByFullNameContainingIgnoreCaseAndStatus(
+            String fullName, CandidateStatus status, Pageable pageable);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select candidate from CandidateAuthor candidate where candidate.id = :id")

@@ -83,6 +83,21 @@ test('candidate review counts use paginated totals for each queue', async () => 
   assert.ok(calls.every(({options}) => options.credentials === 'include'))
 })
 
+test('candidate searches encode names and filter quote queues by candidate author', async () => {
+  const calls = []
+  globalThis.fetch = async (url, options) => {
+    calls.push({url, options})
+    return pageResponse([], 0, 0, url.includes('candidate-authors') ? 10 : 1)
+  }
+  await api.candidateAuthors.listPage({status: null, query: '  Jane %_\\  ', page: 1, size: 10})
+  await api.candidateQuotes.listPage({status: 'SNOOZED', candidateAuthorId: 3, page: 0, size: 1})
+  assert.deepEqual(calls.map(({url}) => url), [
+    '/api/candidate-authors?query=Jane+%25_%5C&page=1&size=10',
+    '/api/candidate-quotes?status=SNOOZED&page=0&size=1&candidateAuthorId=3',
+  ])
+  assert.ok(calls.every(({options}) => options.credentials === 'include'))
+})
+
 test('candidate review PUTs retain complete review fields and use fresh CSRF tokens', async () => {
   const calls = []
   let token = 0
