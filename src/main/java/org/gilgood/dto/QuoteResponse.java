@@ -16,6 +16,8 @@ public class QuoteResponse {
     private String location;
     private String primaryReference;
     private String secondaryReference;
+    private boolean misattributed;
+    private boolean paraphrased;
     private AuthorResponse author;
     private CharacterResponse character;
     private List<CategoryResponse> tones;

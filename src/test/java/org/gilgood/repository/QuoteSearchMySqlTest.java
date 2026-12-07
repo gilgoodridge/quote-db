@@ -114,6 +114,37 @@ class QuoteSearchMySqlTest {
     }
 
     @Test
+    void nativeSearchFiltersAttributionFlagsAndCountsMatchingRows() {
+        bestMatch.setMisattributed(true);
+        weakerMatch.setParaphrased(true);
+        quotes.saveAllAndFlush(List.of(bestMatch, weakerMatch));
+
+        var misattributed = quotes.search("orchard", null, null,
+                true, true, false, false,
+                false, List.of(0L), false, List.of(0L),
+                false, List.of(0L), false, List.of(0L),
+                PageRequest.of(0, 1));
+        assertEquals(List.of(bestMatch.getId()), ids(misattributed.getContent()));
+        assertEquals(1, misattributed.getTotalElements());
+
+        var notMisattributed = quotes.search("orchard", null, null,
+                true, false, false, false,
+                false, List.of(0L), false, List.of(0L),
+                false, List.of(0L), false, List.of(0L),
+                PageRequest.of(0, 1));
+        assertEquals(List.of(weakerMatch.getId()), ids(notMisattributed.getContent()));
+        assertEquals(1, notMisattributed.getTotalElements());
+
+        var paraphrased = quotes.search("orchard", null, null,
+                false, false, true, true,
+                false, List.of(0L), false, List.of(0L),
+                false, List.of(0L), false, List.of(0L),
+                PageRequest.of(0, 1));
+        assertEquals(List.of(weakerMatch.getId()), ids(paraphrased.getContent()));
+        assertEquals(1, paraphrased.getTotalElements());
+    }
+
+    @Test
     void combinesCategoryFiltersWithTextAndAuthorFilters() {
         Tone tone = new Tone();
         tone.setName("Test tone");

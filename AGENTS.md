@@ -367,6 +367,12 @@ retryable; writes refresh totals and recover pages that no longer exist.
 - Public quote lists accept optional characterId, combined with author, text
   and category filters using AND. Apply it in database queries and counts,
   including native FULLTEXT search; preserve relevance and ID ordering.
+- Quote POST/PUT includes independent default-false `misattributed` and
+  `paraphrased` booleans. PUT omission resets either to false. Public quote
+  lists accept at most one optional Boolean filter at a time: omitted includes
+  both values, true selects flagged quotes, and false excludes flagged quotes.
+  Apply either filter with all other query filters and counts, including native
+  FULLTEXT search; reject requests supplying both flags as list filters.
 - `api.characters.list(query)` collects all matching pages for quote pickers;
   `listPage({query, page, size})` loads one page. Reads include session cookies;
   create/update use fresh CSRF tokens, as for authors.

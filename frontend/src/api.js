@@ -240,13 +240,21 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
     }),
-    list: (authorId, query = '', categoryIds = {}, {characterId = null} = {}) =>
-      listAll((page) => api.quotes.listPage(authorId, query, categoryIds, { page, size: 100, characterId })),
-    listPage: async (authorId, query = '', categoryIds = {}, { page = 0, size = 20, characterId = null } = {}) => {
+    list: (authorId, query = '', categoryIds = {}, {characterId = null, attributionFilter = 'ALL'} = {}) =>
+      listAll((page) => api.quotes.listPage(authorId, query, categoryIds, {
+        page, size: 100, characterId, ...(attributionFilter === 'ALL' ? {} : {attributionFilter}),
+      })),
+    listPage: async (authorId, query = '', categoryIds = {}, {
+      page = 0, size = 20, characterId = null, attributionFilter = 'ALL',
+    } = {}) => {
       const params = new URLSearchParams()
       if (authorId != null) params.set('authorId', authorId)
       if (characterId != null) params.set('characterId', characterId)
       if (query.trim()) params.set('query', query.trim())
+      if (attributionFilter === 'MISATTRIBUTED_ONLY') params.set('misattributed', 'true')
+      if (attributionFilter === 'MISATTRIBUTED_EXCLUDED') params.set('misattributed', 'false')
+      if (attributionFilter === 'PARAPHRASED_ONLY') params.set('paraphrased', 'true')
+      if (attributionFilter === 'PARAPHRASED_EXCLUDED') params.set('paraphrased', 'false')
       for (const field of ['toneIds', 'themeIds', 'formIds', 'sourceIds']) {
         for (const id of categoryIds[field] ?? []) params.append(field, id)
       }

@@ -16,6 +16,7 @@ function App() {
     formIds: [],
     sourceIds: [],
   })
+  const [attributionFilter, setAttributionFilter] = useState('ALL')
   const [quotesVersion, setQuotesVersion] = useState(0)
   const [authorsVersion, setAuthorsVersion] = useState(0)
   const [searchText, setSearchText] = useState('')
@@ -69,6 +70,8 @@ function App() {
             selectedAuthorId={selectedAuthorId}
             selectedCategoryIds={selectedCategoryIds}
             onCategoryIdsChange={setSelectedCategoryIds}
+            attributionFilter={attributionFilter}
+            onAttributionFilterChange={setAttributionFilter}
             refreshKey={authorsVersion}
             selectedCharacterId={selectedCharacterId}
             onCharacterSelect={setSelectedCharacterId}
@@ -90,6 +93,7 @@ function App() {
             onCharacterChanged={handleCharacterChanged}
             query={searchQuery}
             categoryIds={selectedCategoryIds}
+            attributionFilter={attributionFilter}
             refreshKey={quotesVersion}
           />
         </main>

@@ -129,6 +129,50 @@ class QuoteCategoriesTest {
     }
 
     @Test
+    void quoteAttributionFlagsDefaultToFalseAreReplaceableAndFilterExclusively() throws Exception {
+        JsonNode ordinary = create(baseRequest());
+        var misattributedRequest = baseRequest();
+        misattributedRequest.put("text", "Misattributed quote");
+        misattributedRequest.put("misattributed", true);
+        JsonNode misattributed = create(misattributedRequest);
+        var paraphrasedRequest = baseRequest();
+        paraphrasedRequest.put("text", "Paraphrased quote");
+        paraphrasedRequest.put("paraphrased", true);
+        JsonNode paraphrased = create(paraphrasedRequest);
+
+        assertEquals(false, ordinary.path("misattributed").asBoolean());
+        assertEquals(false, ordinary.path("paraphrased").asBoolean());
+        assertEquals(true, misattributed.path("misattributed").asBoolean());
+        assertEquals(true, paraphrased.path("paraphrased").asBoolean());
+
+        mvc.perform(get("/api/quotes").param("misattributed", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(misattributed.path("id").asLong()));
+        mvc.perform(get("/api/quotes").param("misattributed", "false"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(2))
+                .andExpect(jsonPath("$.content[0].id").value(ordinary.path("id").asLong()))
+                .andExpect(jsonPath("$.content[1].id").value(paraphrased.path("id").asLong()));
+        mvc.perform(get("/api/quotes").param("paraphrased", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(paraphrased.path("id").asLong()));
+        mvc.perform(get("/api/quotes").param("paraphrased", "false"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(2));
+        mvc.perform(get("/api/quotes").param("misattributed", "false").param("paraphrased", "true"))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(put("/api/quotes/{id}", misattributed.path("id").asLong())
+                        .with(editorLogin()).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(baseRequest())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.misattributed").value(false))
+                .andExpect(jsonPath("$.paraphrased").value(false));
+    }
+
+    @Test
     void paginatesAuthorsAndQuotesWithStableOrderingAndAccurateTotals() throws Exception {
         for (int index = 1; index <= 21; index++) {
             Author author = new Author("Pagination Author " + index);

@@ -437,12 +437,23 @@ visible and retryable; saving is blocked until the character options load.
 API clients must also include `characterId` on PUT to retain the association.
 
 #### Quotes
-- `GET /api/quotes?page=0&size=20&authorId={id}&characterId={id}&query={text}&toneIds={id}&themeIds={id}&formIds={id}&sourceIds={id}` - List a page of quotes, optionally filtered by author/character/categories and searched by text
+- `GET /api/quotes?page=0&size=20&authorId={id}&characterId={id}&query={text}&toneIds={id}&themeIds={id}&formIds={id}&sourceIds={id}&misattributed={true|false}&paraphrased={true|false}` - List a page of quotes, optionally filtered by author/character/categories/attribution flags and searched by text
 - `POST /api/quotes` - Create a quote with `text`, `authorId`, and optional
-  `characterId`, `date` (`YYYY-MM-DD`), `location`, `primaryReference`, `secondaryReference` (an optional second source; V10 renamed the former `reference` column to `primary_reference`, preserving data), `toneIds`, `themeIds`, `formIds`, and `sourceIds`
+  `characterId`, `date` (`YYYY-MM-DD`), `location`, `primaryReference`, `secondaryReference` (an optional second source; V10 renamed the former `reference` column to `primary_reference`, preserving data), `misattributed`, `paraphrased`, `toneIds`, `themeIds`, `formIds`, and `sourceIds`
 - `GET /api/quotes/{id}` - Get a quote
 - `PUT /api/quotes/{id}` - Replace a quote
 - `DELETE /api/quotes/{id}` - Delete a quote
+
+Quote requests and responses include `misattributed` and `paraphrased`
+booleans. Both default to `false` on create; because PUT is full replacement,
+omitted or null values reset them to `false`. The flags are independent and may
+both be true. For list filtering, use at most one query parameter at a time:
+omit it to include both flagged and unflagged quotes, set it to `true` to show
+only flagged quotes, or set it to `false` to exclude flagged quotes. Supplying
+both filter parameters returns **400 Bad Request**. Either filter combines
+with author, character, category, text-search and pagination filters.
+Flyway V12 adds both columns as `NOT NULL` with a `false` default, preserving
+existing quote records as unflagged.
 
 #### List pagination
 
@@ -536,7 +547,8 @@ deduplicated. Unknown IDs, null elements, zero, and negative IDs return
 selections reject the entire write, without partially updating the quote.
 Quote responses on POST, PUT, get-by-ID, lists, and search contain `tones`,
 `themes`, `forms`, and `sources` as arrays of `{id, name, description}` DTOs, sorted by ID.
-Unassigned dimensions return `[]`.
+Unassigned dimensions return `[]`. Quote responses also include the
+`misattributed` and `paraphrased` booleans.
 
 Omitted, null, and empty arrays mean no selections on POST. On **PUT**, they
 **clear that dimension**, consistent with full replacement of other optional

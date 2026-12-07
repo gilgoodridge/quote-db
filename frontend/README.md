@@ -148,6 +148,10 @@ Quotes per page offers 10, 20 (default), 50, and 100. Changing the size or
 author/character/search/category filters resets the API page to 0 and retains the chosen
 size. Failed loads can be retried; outdated responses are ignored. Quote writes
 refresh the current page and totals, moving back if that page no longer exists.
+The sidebar attribution filter offers all quotes, only/excluding misattributed
+quotes, or only/excluding paraphrased quotes. It is a single selection; the two
+flags cannot be combined as filters. Changes reset pagination and combine with
+all other filters.
 The sidebar loads 10 authors and 10 characters independently, with More authors
 and More characters actions. Quote form pickers collect all pages.
 
@@ -163,6 +167,10 @@ details dialogs without expanding the quote or changing filters. Attribution
 is identical for all filter combinations; selecting an author or character
 never adds a heading above the results. Signed-in users can edit details;
 successful edits refresh the sidebar and quote attribution without clearing filters.
+Misattributed quotes show a `≠` icon beside the author, with an accessible label
+and tooltip. Paraphrased quotes show a corresponding `≈` icon. Both appear if
+both flags are true. Editors can set the independent flags in Add/Edit/Review
+Quote; unchecked flags are false and are sent on every save.
 
 ## Author search
 
@@ -312,6 +320,11 @@ Editing prefills current categories. Every save submits `toneIds`, `themeIds`,
 explicitly sending `[]` when a group is cleared. Category loading failures offer
 Retry and keep the draft; Save is disabled until loading succeeds. Write failures
 keep selections and entered values.
+
+Add/Edit/Review Quote also exposes independent `misattributed` and `paraphrased`
+checkboxes. They default to unchecked for new quotes and are prefilled when
+editing. Every save sends both booleans; these flags do not replace or alter the
+author attribution.
 
 Expanded quote details display selected labels grouped by dimension for public
 and signed-in browsing, including search results. Empty groups are hidden.

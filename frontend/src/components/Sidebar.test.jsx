@@ -110,7 +110,7 @@ it('submits trimmed queries, clears immediately, and leaves quote filters unchan
   expect(onAuthorSelect).not.toHaveBeenCalled()
   expect(onCategoryIdsChange).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', {name: 'The Bard'}))
-  expect(onAuthorSelect).toHaveBeenCalledWith(null)
+  expect(onAuthorSelect.mock.lastCall[0]).toBeNull()
 })
 
 it('does not render All authors or All characters options', async () => {
@@ -118,6 +118,22 @@ it('does not render All authors or All characters options', async () => {
   await screen.findByRole('button', {name: 'The Bard'})
   expect(screen.queryByRole('button', {name: 'All authors'})).toBeNull()
   expect(screen.queryByRole('button', {name: 'All characters'})).toBeNull()
+})
+
+it('selects one mutually exclusive attribution filter at a time', async () => {
+  const onAttributionFilterChange = vi.fn()
+  render(sidebar({onAttributionFilterChange}))
+  await screen.findByRole('button', {name: 'The Bard'})
+  const filter = screen.getByRole('combobox', {name: 'Show'})
+  expect(filter.value).toBe('ALL')
+  fireEvent.change(filter, {target: {value: 'MISATTRIBUTED_ONLY'}})
+  expect(onAttributionFilterChange).toHaveBeenCalledWith('MISATTRIBUTED_ONLY')
+  fireEvent.change(filter, {target: {value: 'PARAPHRASED_EXCLUDED'}})
+  expect(onAttributionFilterChange).toHaveBeenLastCalledWith('PARAPHRASED_EXCLUDED')
+  expect([...filter.options].map((option) => option.value)).toEqual([
+    'ALL', 'MISATTRIBUTED_ONLY', 'MISATTRIBUTED_EXCLUDED',
+    'PARAPHRASED_ONLY', 'PARAPHRASED_EXCLUDED',
+  ])
 })
 
 it('shows no matches without clearing a selected author and retains query on refresh', async () => {

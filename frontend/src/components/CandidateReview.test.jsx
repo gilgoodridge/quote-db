@@ -361,7 +361,8 @@ describe('candidate review', () => {
     await screen.findByText(/Candidate approved\./)
     expect(api.candidateQuotes.promote).toHaveBeenCalledWith(12, {
       text: 'Edited quote', authorId: 7, characterId: null, date: null, location: 'Chapter 1',
-      primaryReference: candidate.sourceUrl, secondaryReference: null, ...emptySelections, toneIds: [1],
+      primaryReference: candidate.sourceUrl, secondaryReference: null, misattributed: false, paraphrased: false,
+      ...emptySelections, toneIds: [1],
     })
     expect(api.candidateQuotes.update).not.toHaveBeenCalled()
     expect(api.quotes.create).not.toHaveBeenCalled()

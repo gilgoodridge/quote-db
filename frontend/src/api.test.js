@@ -341,6 +341,34 @@ test('quote listing includes repeated category filters with optional author and 
   assert.deepEqual(second.searchParams.getAll('toneIds'), ['2', '3'])
 })
 
+test('quote list applies at most one attribution filter and retains it across pages', async () => {
+  const calls = []
+  globalThis.fetch = async (url) => {
+    calls.push(url)
+    const page = Number(new URL(url, 'http://localhost').searchParams.get('page'))
+    return pageResponse(page === 0 ? Array.from({length: 100}, (_, index) => ({id: index + 1})) : [{id: 101}], page, 101)
+  }
+
+  await api.quotes.listPage(null, '', {}, {attributionFilter: 'MISATTRIBUTED_ONLY'})
+  await api.quotes.listPage(null, '', {}, {attributionFilter: 'MISATTRIBUTED_EXCLUDED'})
+  await api.quotes.listPage(null, '', {}, {attributionFilter: 'PARAPHRASED_ONLY'})
+  await api.quotes.listPage(null, '', {}, {attributionFilter: 'PARAPHRASED_EXCLUDED'})
+  assert.deepEqual(calls.map((url) => {
+    const params = new URL(url, 'http://localhost').searchParams
+    return [params.get('misattributed'), params.get('paraphrased')]
+  }), [
+    ['true', null], ['false', null], [null, 'true'], [null, 'false'],
+  ])
+
+  calls.length = 0
+  const results = await api.quotes.list(null, '', {}, {attributionFilter: 'PARAPHRASED_EXCLUDED'})
+  assert.equal(results.length, 101)
+  assert.deepEqual(calls.map((url) => {
+    const params = new URL(url, 'http://localhost').searchParams
+    return [params.get('page'), params.get('paraphrased')]
+  }), [['0', 'false'], ['1', 'false']])
+})
+
 test('quote search surfaces backend failures and invalid JSON', async () => {
   globalThis.fetch = async () => new Response('Search unavailable', { status: 503 })
   await assert.rejects(api.quotes.list(null, 'love'), /Request failed \(503\): Search unavailable/)

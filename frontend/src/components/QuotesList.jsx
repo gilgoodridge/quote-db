@@ -14,6 +14,7 @@ export default function QuotesList({
   authorId = null,
   query = '',
   categoryIds = EMPTY_CATEGORY_IDS,
+  attributionFilter = 'ALL',
   refreshKey = 0,
   isEditor = false,
   onAuthorCreated,
@@ -24,7 +25,7 @@ export default function QuotesList({
   onCandidatesChanged,
 }) {
   const [quotes, setQuotes] = useState([])
-  const scope = JSON.stringify([authorId, characterId, query, categoryIds])
+  const scope = JSON.stringify([authorId, characterId, query, categoryIds, attributionFilter])
   const [pagination, setPagination] = useState({scope, page: 0, size: 20})
   const page = pagination.scope === scope ? pagination.page : 0
   const size = pagination.size
@@ -33,7 +34,7 @@ export default function QuotesList({
     setPagination({...pagination, scope, page: 0})
   }
   const hasCategoryFilters = Object.values(categoryIds).some((ids) => ids?.length > 0)
-  const hasFilters = Boolean(authorId || characterId || query || hasCategoryFilters)
+  const hasFilters = Boolean(authorId || characterId || query || hasCategoryFilters || attributionFilter !== 'ALL')
   const [loading, setLoading] = useState(hasFilters)
   const [error, setError] = useState(null)
   const [expandedQuoteId, setExpandedQuoteId] = useState(null)
@@ -63,7 +64,9 @@ export default function QuotesList({
         setQuotes([])
         setExpandedQuoteId(null)
         const data = await api.quotes.listPage(authorId, query, categoryIds, {
-          page, size, ...(characterId == null ? {} : {characterId}),
+          page, size,
+          ...(characterId == null ? {} : {characterId}),
+          ...(attributionFilter === 'ALL' ? {} : {attributionFilter}),
         })
         if (!active) return
         if (data.page.number !== page || data.page.size !== size) {
@@ -90,7 +93,7 @@ export default function QuotesList({
     return () => {
       active = false
     }
-  }, [authorId, characterId, query, categoryIds, hasFilters, refreshKey, charactersRefreshKey, editVersion, page, size, scope])
+  }, [authorId, characterId, query, categoryIds, attributionFilter, hasFilters, refreshKey, charactersRefreshKey, editVersion, page, size, scope])
 
   function changePage(nextPage) {
     setLoading(true)
@@ -273,7 +276,7 @@ export default function QuotesList({
               <h2>No Quotes Found</h2>
               <p>{query
                 ? 'No quotes match this search. Try different words; common words and words shorter than three characters may be ignored.'
-                : hasCategoryFilters || characterId
+                : hasCategoryFilters || characterId || attributionFilter !== 'ALL'
                   ? 'No quotes match the selected filters'
                   : 'This author has no quotes yet'}</p>
             </div>
@@ -344,6 +347,14 @@ export default function QuotesList({
                       <button type="button" className="author-details-link" aria-haspopup="dialog" onClick={(event) => openAuthor(quote.author.id, event)}>
                         {quote.author.knownAs || quote.author.fullName}
                       </button>
+                      {quote.misattributed && (
+                        <span className="quote-attribution-mark" role="img"
+                          aria-label="Misattributed" title="Often attributed to this person, but reliable evidence is lacking">≠</span>
+                      )}
+                      {quote.paraphrased && (
+                        <span className="quote-attribution-mark" role="img"
+                          aria-label="Paraphrased" title="This wording is a paraphrase, not the exact original wording">≈</span>
+                      )}
                     </p>
                     {expandedQuoteId === quote.id && (
                       <div className="quote-details">

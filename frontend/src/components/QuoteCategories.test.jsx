@@ -207,7 +207,8 @@ describe('quote category editing', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save quote' }))
     await waitFor(() => expect(callbacks.onCreated).toHaveBeenCalledWith(quote))
     expect(api.quotes.create).toHaveBeenCalledWith({
-      text: 'New quote', authorId: 7, characterId: null, date: null, location: null, primaryReference: null, secondaryReference: null, ...allSelections,
+      text: 'New quote', authorId: 7, characterId: null, date: null, location: null,
+      primaryReference: null, secondaryReference: null, misattributed: false, paraphrased: false, ...allSelections,
     })
     expect(api.quotes.update).not.toHaveBeenCalled()
   })
@@ -220,16 +221,39 @@ describe('quote category editing', () => {
     await waitFor(() => expect(api.quotes.create).toHaveBeenCalledWith(expect.objectContaining(noSelections)))
   })
 
+  it('creates and replaces attribution flags while defaulting them to false', async () => {
+    const callbacks = renderForm()
+    await ready()
+    fireEvent.change(screen.getByLabelText('Quote text *'), {target: {value: 'Flagged quote'}})
+    fireEvent.click(screen.getByRole('checkbox', {name: 'Misattributed'}))
+    fireEvent.click(screen.getByRole('checkbox', {name: 'Paraphrased'}))
+    fireEvent.click(screen.getByRole('button', {name: 'Save quote'}))
+    await waitFor(() => expect(callbacks.onCreated).toHaveBeenCalled())
+    expect(api.quotes.create).toHaveBeenCalledWith(expect.objectContaining({
+      misattributed: true, paraphrased: true,
+    }))
+    fireEvent.click(screen.getByRole('button', {name: 'Cancel'}))
+
+    renderForm({quote: {...quote, misattributed: true, paraphrased: true}})
+    await ready()
+    expect(screen.getByRole('checkbox', {name: 'Misattributed'}).checked).toBe(true)
+    expect(screen.getByRole('checkbox', {name: 'Paraphrased'}).checked).toBe(true)
+    fireEvent.click(screen.getByRole('checkbox', {name: 'Misattributed'}))
+    fireEvent.click(screen.getByRole('button', {name: 'Save quote'}))
+    await waitFor(() => expect(api.quotes.update).toHaveBeenCalledWith(42,
+      expect.objectContaining({misattributed: false, paraphrased: true})))
+  })
+
   it('prefills and preserves all categories when only scalar fields change', async () => {
     const callbacks = renderForm({ quote })
     await ready()
-    expect(screen.getAllByRole('checkbox').every((input) => input.checked)).toBe(true)
+    expect([...document.querySelectorAll('.quote-category-option input')].every((input) => input.checked)).toBe(true)
     fireEvent.change(screen.getByLabelText('Location'), { target: { value: 'Act 2' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save quote' }))
     await waitFor(() => expect(callbacks.onUpdated).toHaveBeenCalledWith(quote))
     expect(api.quotes.update).toHaveBeenCalledWith(42, {
       text: quote.text, authorId: 7, characterId: null, date: quote.date, location: 'Act 2', primaryReference: quote.primaryReference,
-      secondaryReference: quote.secondaryReference,
+      secondaryReference: quote.secondaryReference, misattributed: false, paraphrased: false,
       ...allSelections,
     })
   })
@@ -263,7 +287,7 @@ describe('quote category editing', () => {
     await act(async () => resolveCatalog(catalog))
     await ready()
     expect(screen.getByLabelText('Quote text *').value).toBe('Kept draft')
-    expect(screen.getAllByRole('checkbox').every((input) => input.checked)).toBe(true)
+    expect([...document.querySelectorAll('.quote-category-option input')].every((input) => input.checked)).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'Save quote' }))
     await waitFor(() => expect(api.quotes.update).toHaveBeenCalledWith(42,
       expect.objectContaining({ text: 'Kept draft', ...allSelections })))
@@ -294,7 +318,7 @@ describe('quote category editing', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save author' }))
     await screen.findByText('Author added and selected.')
     expect(callbacks.onAuthorCreated).toHaveBeenCalledWith(newAuthor)
-    expect(screen.getAllByRole('checkbox').every((input) => input.checked)).toBe(true)
+    expect([...document.querySelectorAll('.quote-category-option input')].every((input) => input.checked)).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'Save quote' }))
     await waitFor(() => expect(api.quotes.update).toHaveBeenCalledWith(42,
       expect.objectContaining({ authorId: 8, ...allSelections })))
@@ -416,7 +440,7 @@ describe('category display on quote cards', () => {
     render(<QuotesList authorId={7} isEditor onAuthorCreated={vi.fn()} />)
     fireEvent.click(await screen.findByRole('button', { name: 'Edit quote' }))
     await ready()
-    expect(screen.getAllByRole('checkbox').every((input) => input.checked)).toBe(true)
+    expect([...document.querySelectorAll('.quote-category-option input')].every((input) => input.checked)).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'Save quote' }))
     await screen.findByText('Quote updated.')
     expect(api.quotes.update).toHaveBeenCalledWith(42, expect.objectContaining(allSelections))

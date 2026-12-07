@@ -57,6 +57,8 @@ export default function AddQuoteDialog({ onClose, onCreated, onUpdated, onAuthor
     location: quote?.location ?? initialValues?.location ?? '',
     primaryReference: quote?.primaryReference ?? initialValues?.primaryReference ?? '',
     secondaryReference: quote?.secondaryReference ?? initialValues?.secondaryReference ?? '',
+    misattributed: quote?.misattributed ?? initialValues?.misattributed ?? false,
+    paraphrased: quote?.paraphrased ?? initialValues?.paraphrased ?? false,
   })
 
   useEffect(() => {
@@ -166,6 +168,8 @@ export default function AddQuoteDialog({ onClose, onCreated, onUpdated, onAuthor
       location: fields.location || null,
       primaryReference: fields.primaryReference || null,
       secondaryReference: fields.secondaryReference || null,
+      misattributed: fields.misattributed,
+      paraphrased: fields.paraphrased,
       ...selections,
     })
   }
@@ -380,6 +384,19 @@ export default function AddQuoteDialog({ onClose, onCreated, onUpdated, onAuthor
             <input id="quote-secondary-reference" name="secondaryReference" value={fields.secondaryReference} onChange={updateField} maxLength={255} />
             <ExternalLink url={fields.secondaryReference} quoteText={fields.text} />
           </div>
+          <fieldset className="quote-attribution-flags" aria-label="Attribution flags">
+            <legend>Attribution flags</legend>
+            <label>
+              <input type="checkbox" name="misattributed" checked={fields.misattributed}
+                onChange={(event) => setFields((current) => ({...current, misattributed: event.target.checked}))} />
+              Misattributed
+            </label>
+            <label>
+              <input type="checkbox" name="paraphrased" checked={fields.paraphrased}
+                onChange={(event) => setFields((current) => ({...current, paraphrased: event.target.checked}))} />
+              Paraphrased
+            </label>
+          </fieldset>
           {loadingCategories && <p role="status">Loading categories...</p>}
           {categoryError && (
             <div className="add-quote-error" role="alert">

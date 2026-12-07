@@ -10,6 +10,7 @@ import '../styles/Sidebar.css'
 export default function Sidebar({
   onAuthorSelect, selectedAuthorId, selectedCategoryIds, onCategoryIdsChange, refreshKey = 0,
   selectedCharacterId = null, onCharacterSelect, charactersRefreshKey = 0,
+  attributionFilter = 'ALL', onAttributionFilterChange,
   isEditor = false, onAuthorChanged, onCharacterChanged,
 }) {
   const [categories, setCategories] = useState(null)
@@ -66,6 +67,18 @@ export default function Sidebar({
             characterTrigger.current = event.currentTarget
             setAboutCharacterId(id)
           }} />
+        <section className="sidebar-section attribution-section" aria-labelledby="attribution-filter-title">
+          <h3 id="attribution-filter-title">Quote attribution</h3>
+          <label htmlFor="attribution-filter">Show</label>
+          <select id="attribution-filter" value={attributionFilter}
+            onChange={(event) => onAttributionFilterChange?.(event.target.value)}>
+            <option value="ALL">All quotes</option>
+            <option value="MISATTRIBUTED_ONLY">Misattributed only</option>
+            <option value="MISATTRIBUTED_EXCLUDED">Exclude misattributed</option>
+            <option value="PARAPHRASED_ONLY">Paraphrased only</option>
+            <option value="PARAPHRASED_EXCLUDED">Exclude paraphrased</option>
+          </select>
+        </section>
         <section className="sidebar-section categories-section" aria-labelledby="categories-title">
           <h3 id="categories-title">Categories</h3>
           {loadingCategories && <p className="sidebar-message">Loading categories...</p>}

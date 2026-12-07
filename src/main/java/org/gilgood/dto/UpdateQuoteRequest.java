@@ -15,6 +15,8 @@ public class UpdateQuoteRequest {
     private String location;
     private String primaryReference;
     private String secondaryReference;
+    private boolean misattributed;
+    private boolean paraphrased;
     @NotNull
     private Long authorId;
     private Long characterId;

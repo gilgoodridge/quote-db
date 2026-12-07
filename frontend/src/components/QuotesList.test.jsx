@@ -46,6 +46,30 @@ describe('quote references', () => {
 })
 
 describe('quote pagination', () => {
+  it('filters attribution flags, resets pagination, and shows accessible attribution marks', async () => {
+    api.quotes.listPage.mockImplementation(async (_author, _query, _categories, {page, size}) =>
+      quotePage([{
+        ...quote, id: page + 1, text: `Quote ${page + 1}`,
+        misattributed: true, paraphrased: true,
+      }], page, size, 45))
+    const {rerender} = render(<QuotesList authorId={7} attributionFilter="MISATTRIBUTED_ONLY" />)
+    await screen.findByText('Page 1 of 3')
+    expect(api.quotes.listPage).toHaveBeenLastCalledWith(7, '', expect.any(Object), {
+      page: 0, size: 20, attributionFilter: 'MISATTRIBUTED_ONLY',
+    })
+    expect(screen.getByRole('img', {name: 'Misattributed'}).title)
+      .toBe('Often attributed to this person, but reliable evidence is lacking')
+    expect(screen.getByRole('img', {name: 'Paraphrased'}).title)
+      .toBe('This wording is a paraphrase, not the exact original wording')
+    fireEvent.click(screen.getByRole('button', {name: 'Next'}))
+    await screen.findByText('Quote 2')
+    rerender(<QuotesList authorId={7} attributionFilter="PARAPHRASED_EXCLUDED" />)
+    await screen.findByText('Page 1 of 3')
+    expect(api.quotes.listPage).toHaveBeenLastCalledWith(7, '', expect.any(Object), {
+      page: 0, size: 20, attributionFilter: 'PARAPHRASED_EXCLUDED',
+    })
+  })
+
   it('loads only the requested page and shows one-based navigation with bounded links', async () => {
     vi.spyOn(api.quotes, 'list')
     api.quotes.listPage.mockImplementation(async (_author, _query, _categories, {page, size}) =>

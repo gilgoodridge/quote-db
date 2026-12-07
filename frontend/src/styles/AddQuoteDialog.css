@@ -130,6 +130,37 @@
   flex: 1;
 }
 
+.add-quote-dialog fieldset.quote-attribution-flags {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.quote-attribution-flags legend {
+  padding: 0 4px;
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.quote-attribution-flags label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.quote-attribution-flags input {
+  accent-color: var(--accent);
+}
+
 .source-external-link {
   display: inline-flex;
   flex-shrink: 0;

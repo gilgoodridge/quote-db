@@ -181,6 +181,34 @@
   padding-top: 6px;
 }
 
+.attribution-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 4px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.attribution-section label {
+  color: var(--text);
+  font-size: 0.86rem;
+}
+
+.attribution-section select {
+  width: 100%;
+  padding: 7px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.attribution-section select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .category-filter {
   border-bottom: 1px solid var(--border);
 }

@@ -40,6 +40,12 @@ public class Quote {
     @Column(name = "secondary_reference")
     private String secondaryReference;
 
+    @Column(name = "misattributed", nullable = false)
+    private boolean misattributed;
+
+    @Column(name = "paraphrased", nullable = false)
+    private boolean paraphrased;
+
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "author_id", nullable = false)
     private Author author;

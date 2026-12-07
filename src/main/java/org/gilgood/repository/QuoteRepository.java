@@ -27,6 +27,8 @@ public interface QuoteRepository extends JpaRepository<Quote, Long> {
             FROM Quote q
             WHERE (:authorId IS NULL OR q.author.id = :authorId)
               AND (:characterId IS NULL OR q.character.id = :characterId)
+              AND (:filterMisattributed = false OR q.misattributed = :misattributed)
+              AND (:filterParaphrased = false OR q.paraphrased = :paraphrased)
               AND (:filterTones = false OR EXISTS (
                   SELECT tone.id
                   FROM Quote categorizedQuote JOIN categorizedQuote.tones tone
@@ -49,9 +51,13 @@ public interface QuoteRepository extends JpaRepository<Quote, Long> {
               ))
             ORDER BY q.id ASC
             """)
-    Page<Quote> filterByCategories(
+    Page<Quote> filterQuotes(
             @Param("authorId") Long authorId,
             @Param("characterId") Long characterId,
+            @Param("filterMisattributed") boolean filterMisattributed,
+            @Param("misattributed") boolean misattributed,
+            @Param("filterParaphrased") boolean filterParaphrased,
+            @Param("paraphrased") boolean paraphrased,
             @Param("filterTones") boolean filterTones, @Param("toneIds") List<Long> toneIds,
             @Param("filterThemes") boolean filterThemes, @Param("themeIds") List<Long> themeIds,
             @Param("filterForms") boolean filterForms, @Param("formIds") List<Long> formIds,
@@ -65,6 +71,8 @@ public interface QuoteRepository extends JpaRepository<Quote, Long> {
             WHERE MATCH(q.search_text) AGAINST (:query IN NATURAL LANGUAGE MODE) > 0
               AND (:authorId IS NULL OR q.author_id = :authorId)
               AND (:characterId IS NULL OR q.character_id = :characterId)
+              AND (:filterMisattributed = false OR q.misattributed = :misattributed)
+              AND (:filterParaphrased = false OR q.paraphrased = :paraphrased)
               AND (:filterTones = false OR EXISTS (
                   SELECT 1 FROM quote_tones qt WHERE qt.quote_id = q.id AND qt.tone_id IN (:toneIds)
               ))
@@ -84,6 +92,8 @@ public interface QuoteRepository extends JpaRepository<Quote, Long> {
             WHERE MATCH(q.search_text) AGAINST (:query IN NATURAL LANGUAGE MODE) > 0
               AND (:authorId IS NULL OR q.author_id = :authorId)
               AND (:characterId IS NULL OR q.character_id = :characterId)
+              AND (:filterMisattributed = false OR q.misattributed = :misattributed)
+              AND (:filterParaphrased = false OR q.paraphrased = :paraphrased)
               AND (:filterTones = false OR EXISTS (
                   SELECT 1 FROM quote_tones qt WHERE qt.quote_id = q.id AND qt.tone_id IN (:toneIds)
               ))
@@ -101,18 +111,45 @@ public interface QuoteRepository extends JpaRepository<Quote, Long> {
             @Param("query") String query,
             @Param("authorId") Long authorId,
             @Param("characterId") Long characterId,
+            @Param("filterMisattributed") boolean filterMisattributed,
+            @Param("misattributed") boolean misattributed,
+            @Param("filterParaphrased") boolean filterParaphrased,
+            @Param("paraphrased") boolean paraphrased,
             @Param("filterTones") boolean filterTones, @Param("toneIds") List<Long> toneIds,
             @Param("filterThemes") boolean filterThemes, @Param("themeIds") List<Long> themeIds,
             @Param("filterForms") boolean filterForms, @Param("formIds") List<Long> formIds,
             @Param("filterSources") boolean filterSources, @Param("sourceIds") List<Long> sourceIds,
             Pageable pageable);
 
+    default Page<Quote> filterByCategories(Long authorId, Long characterId,
+                                           boolean filterTones, List<Long> toneIds,
+                                           boolean filterThemes, List<Long> themeIds,
+                                           boolean filterForms, List<Long> formIds,
+                                           boolean filterSources, List<Long> sourceIds,
+                                           Pageable pageable) {
+        return filterQuotes(authorId, characterId, false, false, false, false,
+                filterTones, toneIds, filterThemes, themeIds, filterForms, formIds,
+                filterSources, sourceIds, pageable);
+    }
+
+    default Page<Quote> search(String query, Long authorId, Long characterId,
+                               boolean filterTones, List<Long> toneIds,
+                               boolean filterThemes, List<Long> themeIds,
+                               boolean filterForms, List<Long> formIds,
+                               boolean filterSources, List<Long> sourceIds,
+                               Pageable pageable) {
+        return search(query, authorId, characterId, false, false, false, false,
+                filterTones, toneIds, filterThemes, themeIds, filterForms, formIds,
+                filterSources, sourceIds, pageable);
+    }
+
     default List<Quote> search(String query, Long authorId,
                                boolean filterTones, List<Long> toneIds,
                                boolean filterThemes, List<Long> themeIds,
                                boolean filterForms, List<Long> formIds,
                                boolean filterSources, List<Long> sourceIds) {
-        return search(query, authorId, null, filterTones, toneIds, filterThemes, themeIds,
+        return search(query, authorId, null, false, false, false, false,
+                filterTones, toneIds, filterThemes, themeIds,
                 filterForms, formIds, filterSources, sourceIds, Pageable.unpaged()).getContent();
     }
 
