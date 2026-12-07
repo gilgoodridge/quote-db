@@ -157,7 +157,7 @@ spring.security.oauth2.client.registration.google.redirect-uri=https://www.gilgo
 app.frontend-url=https://www.gilgood.com
 
 # MySQL Connection (OCI-hosted MySQL; use its private endpoint)
-spring.datasource.url=jdbc:mysql://<oci-mysql-host>:3306/quote_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC
+spring.datasource.url=jdbc:mysql://<oci-mysql-host>:3306/quote_db?createDatabaseIfNotExist=true&sslMode=REQUIRED&serverTimezone=UTC
 spring.datasource.username=root
 spring.datasource.password=YOUR_MYSQL_PASSWORD
 spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
